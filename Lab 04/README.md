@@ -16,7 +16,6 @@ stayed short. It does four things:
 - `lab4.py` – my script
 - `capture-5.pcap` – the capture given by the challenge
 - `README.md` – this file
-- 
 ## Result
 The script prints the rebuilt log and then the flag:
 `netsec{d099ad383654593d3334e593a0664915}` 
