@@ -1,4 +1,4 @@
-# Lab 3 – Challenge "GATT log" (BLE)
+# Lab 4 – Challenge "GATT log" (BLE)
 ## What I did
 I wrote `lab4.py`. At first I tried to read the raw bytes by hand, then I let
 scapy do the parsing (it already understands Bluetooth packets), so the script
