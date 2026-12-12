@@ -1,6 +1,7 @@
-# Lab 1 – Part 1: TCP line-based server
+# Lab 1 – TCP and HTTP servers
 
-## What I did
+## Part 1: TCP line-based server
+### What I did
 I wrote `lab1_1.py`, a small TCP server that listens on port 9001 and speaks the text protocol of the challenge. I used only the Python standard library (`socket` and `threading`), so there was nothing to install.
 
 To get to the final code I followed the protocol rules one by one:
@@ -12,10 +13,27 @@ To get to the final code I followed the protocol rules one by one:
 
 Before running the checker I tested the server locally with `netcat`, sending a few commands in one shot to check the answers, the errors and the framing.
 
+## Part 2: HTTP mini API
+### What I did
+I wrote `lab1_2.py`, a small HTTP server that listens on port 8080. Again I used only the Python standard library (`http.server`, `json` and `urllib.parse`), so there was nothing to install.
+
+The server implements the three parts of the API:
+1. **Routing.** `GET /` answers 200, and any unknown path answers 404.
+2. **JSON echo.** `GET /echo?msg=<text>` answers 200 with `Content-Type: application/json` and body `{"msg": "<text>"}`, where `<text>` is the URL-decoded value of the parameter.
+3. **REST resource /notes.** `POST /notes` reads a JSON body with a `text` field, saves the note and answers 201 with its new integer id. `GET /notes/<id>` returns the note as JSON, and `DELETE /notes/<id>` removes it and answers 204.
+
+The error cases follow the rules of the challenge: a missing note or a non-numeric id answers 404, an unsupported method on /notes (for example PUT) answers 405, a malformed JSON body or a missing/non-string `text` answers 400, and a Content-Type different from `application/json` answers 415. Every JSON answer is sent with the correct Content-Type.
+
+To keep the server simple and safe I used `ThreadingHTTPServer` (one thread per client), a global dictionary protected by a lock for the notes, and I always send the Content-Length header so keep-alive connections work correctly. Before the checker I tested every case locally with `curl`.
+
 ## Files
-- `lab1_1.py` – the server code
+- `lab1_1.py` – the TCP server of Part 1
+- `lab1_2.py` – the HTTP server of Part 2
 - `README.md` – this file
 
 ## Result
-The server passed all the checks: basic commands, key-value store shared between connections, commands split or grouped in TCP segments, and multiple clients at the same time. The flag is:
+The Part 1 server passed all the checks: basic commands, key-value store shared between connections, commands split or grouped in TCP segments, and multiple clients at the same time. The flag is:
 `netsec{0n3_l1n3_4t_4_t1m3_aff411fc}`
+
+The Part 2 server passed all the checks: routing, JSON echo, and the REST resource with all the error codes (404, 405, 400, 415). The flag is:
+`netsec{1m_4_t34p0t_418_af3675f1}`
