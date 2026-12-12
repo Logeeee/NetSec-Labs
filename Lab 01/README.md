@@ -8,7 +8,7 @@ To get to the final code I followed the protocol rules one by one:
 1. **Lines, not packets.** A command can arrive split in two TCP segments, or many commands can arrive together in one segment. So the server reads the bytes into a buffer and cuts a line only when it sees `\n`. The leftover bytes stay in the buffer for the next round.
 2. **One answer per command, in order.** When a line is complete the server answers immediately with one line terminated by `\n`, so the order of the answers matches the order of the commands.
 3. **Simple parsing.** The command is the text before the first space, the argument is everything after it. This gives PING -> PONG, ECHO -> the rest of the line (spaces included), and ERR for unknown commands.
-4. **Key-value store.** A single global dictionary holds the pairs, so a value written by one connection is visible from another one. SET without a value and GET without a key answer ERR, and GET of a missing key answers NOT_FOUND. A lock protects the dictionary because many threads write in it.
+4. **Key-value store.** A single global dictionary holds the pairs, so a value written by one connection is visible from another one. SET without a value and GET without a key answer ERR, and GET of a missing key answers NOT_FOUND.
 5. **Many clients at once.** Every accepted connection runs in its own thread, and the loop on a connection stops only when the client closes it.
 
 Before running the checker I tested the server locally with `netcat`, sending a few commands in one shot to check the answers, the errors and the framing.
@@ -24,11 +24,24 @@ The server implements the three parts of the API:
 
 The error cases follow the rules of the challenge: a missing note or a non-numeric id answers 404, an unsupported method on /notes (for example PUT) answers 405, a malformed JSON body or a missing/non-string `text` answers 400, and a Content-Type different from `application/json` answers 415. Every JSON answer is sent with the correct Content-Type.
 
-To keep the server simple and safe I used `ThreadingHTTPServer` (one thread per client), a global dictionary protected by a lock for the notes, and I always send the Content-Length header so keep-alive connections work correctly. Before the checker I tested every case locally with `curl`.
+To keep the server simple and safe I used `ThreadingHTTPServer` (one thread per client), a global dictionary for the notes, and I always send the Content-Length header so keep-alive connections work correctly. Before the checker I tested every case locally with `curl`.
+
+## Part 3: HTTPS, session and mTLS
+### What I did
+I wrote `lab1_3.py`. First I created a self-signed server certificate with OpenSSL, valid for one year and with `server.netsec.lab` in the Subject Alternative Names, because the checker connects using that name.
+
+The script runs two HTTPS servers that share the same certificate:
+1. **Port 8443, normal TLS.** `GET /` answers 200. `POST /login` with the JSON body `{"user": "<name>", "password": "netsec"}` answers 200 and sets a session cookie with the `Secure` and `HttpOnly` attributes; a wrong password answers 401 without setting any cookie. `GET /me` with the cookie answers 200 and `{"user": "<name>"}`, while without a valid cookie it answers 401.
+2. **Port 8444, mutual TLS.** The TLS context loads the course CA (`ca.crt`) and sets `CERT_REQUIRED`, so a client without a certificate or with a certificate from another CA is rejected during the handshake. `GET /whoami` answers 200 with the Common Name (CN) of the client certificate as plain text.
+
+The sessions are kept in a global dictionary that maps the cookie token to the user name, and both servers use threads, so many clients can connect at the same time.
 
 ## Files
 - `lab1_1.py` – the TCP server of Part 1
 - `lab1_2.py` – the HTTP server of Part 2
+- `lab1_3.py` – the HTTPS and mTLS server of Part 3
+- `server.crt`, `server.key` – the self-signed certificate generated with OpenSSL
+- `ca.crt` – the course CA given by the challenge
 - `README.md` – this file
 
 ## Result
@@ -37,3 +50,6 @@ The Part 1 server passed all the checks: basic commands, key-value store shared 
 
 The Part 2 server passed all the checks: routing, JSON echo, and the REST resource with all the error codes (404, 405, 400, 415). The flag is:
 `netsec{1m_4_t34p0t_418_af3675f1}`
+
+The Part 3 server passed all the checks: TLS with the correct SAN, session cookie with Secure and HttpOnly, and client certificate validation on the mTLS port. The flag is:
+`netsec{mTLS_wh0_4r3_y0u_ae375470}`
