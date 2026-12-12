@@ -16,15 +16,11 @@ Then, it groups all the frames by their PN. The script looks for a PN that is us
 
 ## The Python script
 
-Here is the code I used to decrypt the traffic and get the flag:
-<img width="937" height="510" alt="image" src="https://github.com/user-attachments/assets/1d36d316-ea99-4580-8b12-9677d2db9e69" />
+The code used to decrypt the traffic and get the flag is available in the GitHub repository under the name `lab3_2.py`.
 
 ## Result
 
 When I run the script in the terminal, it successfully finds the reused PN, decrypts the login frame, and prints the final flag. 
-
-<img width="332" height="61" alt="image" src="https://github.com/user-attachments/assets/2fd4fb7d-8704-4db8-8eec-bc8d4b825fdf" />
-
 
 The final flag is **`netsec{07fe98579a43d845136a7995a309ce35}`**. 
 
